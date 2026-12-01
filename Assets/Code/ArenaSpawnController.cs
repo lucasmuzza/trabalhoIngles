@@ -21,24 +21,85 @@ public class ArenaSpawnController : NetworkBehaviour
     public override void OnNetworkSpawn()
     {
         base.OnNetworkSpawn();
-
         if (!IsServer) return;
 
-        NetworkManager.OnClientConnectedCallback += HandleClientConnected;
         NetworkManager.OnClientDisconnectCallback += HandleClientDisconnected;
 
-        SpawnAndPositionAllConnectedPlayers();
+        if (NetworkManager.SceneManager != null)
+        {
+            // fires on the server once a client has finished loading/synchronizing the scene
+            NetworkManager.SceneManager.OnSynchronizeComplete += HandleClientSynchronized;
+        }
+        else
+        {
+            // scene management disabled: fall back to the connect callback
+            NetworkManager.OnClientConnectedCallback += HandleClientSynchronized;
+        }
+
+        // the host is already in the scene
+        SpawnForClient(NetworkManager.ServerClientId);
+        PositionExistingPlayers();
+
+        // clients that finished syncing before this object spawned
+        foreach (ulong id in NetworkManager.ConnectedClientsIds)
+            if (id != NetworkManager.ServerClientId) SpawnForClient(id);
+        PositionExistingPlayers();
     }
 
     public override void OnNetworkDespawn()
     {
         if (IsServer && NetworkManager != null)
         {
-            NetworkManager.OnClientConnectedCallback -= HandleClientConnected;
             NetworkManager.OnClientDisconnectCallback -= HandleClientDisconnected;
+            NetworkManager.OnClientConnectedCallback -= HandleClientSynchronized;
+            if (NetworkManager.SceneManager != null)
+                NetworkManager.SceneManager.OnSynchronizeComplete -= HandleClientSynchronized;
+        }
+        base.OnNetworkDespawn();
+    }
+
+    private void HandleClientSynchronized(ulong clientId)
+    {
+        if (!IsServer) return;
+        SpawnForClient(clientId);
+        PositionExistingPlayers();
+    }
+
+    private void SpawnForClient(ulong clientId)
+    {
+        if (!IsServer || NetworkManager == null) return;
+        if (leftSpawnPoint == null || rightSpawnPoint == null) return;
+
+        if (_spawnedPlayers.TryGetValue(clientId, out NetworkObject existing) && existing != null && existing.IsSpawned)
+            return;
+
+        // NetworkManager already created a player object for this client
+        if (NetworkManager.SpawnManager.GetPlayerNetworkObject(clientId) != null)
+        {
+            Debug.LogWarning($"[ArenaSpawnController] Client {clientId} already has a player object. " +
+                             "Clear 'Player Prefab' on the NetworkManager.", this);
+            return;
         }
 
-        base.OnNetworkDespawn();
+        bool isHostClient = clientId == NetworkManager.ServerClientId;
+        GameObject prefab = isHostClient ? player1Prefab : player2Prefab;
+        Transform point = isHostClient ? leftSpawnPoint : rightSpawnPoint;
+
+        if (prefab == null)
+        {
+            Debug.LogWarning($"[ArenaSpawnController] Missing prefab for client {clientId}.", this);
+            return;
+        }
+
+        NetworkObject spawned = SpawnPlayerObject(prefab, clientId, point.position);
+        if (spawned != null) _spawnedPlayers[clientId] = spawned;
+    }
+
+    public void SpawnAndPositionAllConnectedPlayers()
+    {
+        if (!IsServer || NetworkManager == null) return;
+        foreach (ulong id in NetworkManager.ConnectedClientsIds) SpawnForClient(id);
+        PositionExistingPlayers();
     }
 
     private void HandleClientConnected(ulong clientId)
@@ -66,41 +127,41 @@ public class ArenaSpawnController : NetworkBehaviour
     /// <summary>
     /// Spawns player1Prefab (Host) at leftSpawnPoint and player2Prefab (Client) at rightSpawnPoint,
     /// then faces both players toward each other.
-    /// </summary>
-    public void SpawnAndPositionAllConnectedPlayers()
-    {
-        if (!IsServer || NetworkManager == null) return;
-        if (leftSpawnPoint == null || rightSpawnPoint == null) return;
+    // /// </summary>
+    // public void SpawnAndPositionAllConnectedPlayers()
+    // {
+    //     if (!IsServer || NetworkManager == null) return;
+    //     if (leftSpawnPoint == null || rightSpawnPoint == null) return;
 
-        List<NetworkClient> clients = new List<NetworkClient>(NetworkManager.ConnectedClientsList);
-        if (clients.Count == 0) return;
+    //     List<NetworkClient> clients = new List<NetworkClient>(NetworkManager.ConnectedClientsList);
+    //     if (clients.Count == 0) return;
 
-        foreach (NetworkClient client in clients)
-        {
-            ulong clientId = client.ClientId;
-            bool isHostClient = clientId == NetworkManager.ServerClientId;
+    //     foreach (NetworkClient client in clients)
+    //     {
+    //         ulong clientId = client.ClientId;
+    //         bool isHostClient = clientId == NetworkManager.ServerClientId;
 
-            if (_spawnedPlayers.TryGetValue(clientId, out NetworkObject existing) && existing != null && existing.IsSpawned)
-                continue;
+    //         if (_spawnedPlayers.TryGetValue(clientId, out NetworkObject existing) && existing != null && existing.IsSpawned)
+    //             continue;
 
-            GameObject prefabToSpawn = isHostClient ? player1Prefab : player2Prefab;
-            Transform spawnPoint = isHostClient ? leftSpawnPoint : rightSpawnPoint;
+    //         GameObject prefabToSpawn = isHostClient ? player1Prefab : player2Prefab;
+    //         Transform spawnPoint = isHostClient ? leftSpawnPoint : rightSpawnPoint;
 
-            if (prefabToSpawn == null)
-            {
-                Debug.LogWarning($"[ArenaSpawnController] Missing prefab for client {clientId} (IsHost={isHostClient}).", this);
-                continue;
-            }
+    //         if (prefabToSpawn == null)
+    //         {
+    //             Debug.LogWarning($"[ArenaSpawnController] Missing prefab for client {clientId} (IsHost={isHostClient}).", this);
+    //             continue;
+    //         }
 
-            NetworkObject spawned = SpawnPlayerObject(prefabToSpawn, clientId, spawnPoint.position);
-            if (spawned != null)
-            {
-                _spawnedPlayers[clientId] = spawned;
-            }
-        }
+    //         NetworkObject spawned = SpawnPlayerObject(prefabToSpawn, clientId, spawnPoint.position);
+    //         if (spawned != null)
+    //         {
+    //             _spawnedPlayers[clientId] = spawned;
+    //         }
+    //     }
 
-        PositionExistingPlayers();
-    }
+    //     PositionExistingPlayers();
+    // }
 
     private NetworkObject SpawnPlayerObject(GameObject prefab, ulong ownerClientId, Vector3 position)
     {
