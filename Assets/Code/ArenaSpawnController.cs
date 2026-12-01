@@ -1,6 +1,8 @@
+using System;
 using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public class ArenaSpawnController : NetworkBehaviour
 {
@@ -27,22 +29,23 @@ public class ArenaSpawnController : NetworkBehaviour
 
         if (NetworkManager.SceneManager != null)
         {
-            // fires on the server once a client has finished loading/synchronizing the scene
+            NetworkManager.SceneManager.OnLoadEventCompleted += HandleLoadEventCompleted;
             NetworkManager.SceneManager.OnSynchronizeComplete += HandleClientSynchronized;
         }
         else
         {
-            // scene management disabled: fall back to the connect callback
             NetworkManager.OnClientConnectedCallback += HandleClientSynchronized;
         }
 
-        // the host is already in the scene
+        // Only the host here. Clients are spawned when they finish loading.
         SpawnForClient(NetworkManager.ServerClientId);
         PositionExistingPlayers();
+    }
 
-        // clients that finished syncing before this object spawned
-        foreach (ulong id in NetworkManager.ConnectedClientsIds)
-            if (id != NetworkManager.ServerClientId) SpawnForClient(id);
+    private void HandleLoadEventCompleted(string sceneName, LoadSceneMode mode, List<ulong> clientsCompleted, List<ulong> clientsTimedOut)
+    {
+        if (!IsServer) return;
+        foreach (ulong id in clientsCompleted) SpawnForClient(id);
         PositionExistingPlayers();
     }
 

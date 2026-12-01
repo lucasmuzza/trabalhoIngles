@@ -1638,7 +1638,56 @@ MonoBehaviour:
   wrongClip: {fileID: 8300000, guid: 5d54a58c8981a89418a992bb937a90a8, type: 3}
   sfxVolume: 0.5
   autoSubmitWhenComplete: 0
-  customPhrases: []
+  customPhrases:
+  - sentence: He drives very __.
+    correctAnswer: slowly
+    options:
+    - slowly
+    - slow
+    - slower
+  - sentence: They __ arrive late for class.
+    correctAnswer: always
+    options:
+    - yet
+    - soon
+    - always
+  - sentence: '"I haven''t finished my homework __." '
+    correctAnswer: yet
+    options:
+    - yet
+    - still
+    - often
+  - sentence: '"She is __ tired after work." '
+    correctAnswer: quite
+    options:
+    - never
+    - early
+    - often
+    - quite
+  - sentence: '"We wake up __ on weekdays."'
+    correctAnswer: early
+    options:
+    - early
+    - loudly
+    - hardly
+  - sentence: '"The baby is sleeping __."'
+    correctAnswer: quietly
+    options:
+    - quietly
+    - quiet
+    - already
+  - sentence: '"I have __ seen that movie."'
+    correctAnswer: never
+    options:
+    - never
+    - late
+    - soon
+  - sentence: '"The bus will arrive __."'
+    correctAnswer: soon
+    options:
+    - well
+    - hardly
+    - soon
   screen: {fileID: 1100430175}
   showScreenOnSpawn: 1
 --- !u!4 &1105503373
