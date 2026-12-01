@@ -32,6 +32,12 @@ public class DuelManager : NetworkBehaviour
     [Tooltip("If true, server checks that typed prefixes match at least one option.")]
     [SerializeField] private bool restrictToOptionPrefixes = true;
 
+    [Header("Audio")]
+    [SerializeField] private AudioSource audioSource;
+    [SerializeField] private AudioClip correctClip;
+    [SerializeField] private AudioClip wrongClip;
+    [SerializeField, Range(0f, 1f)] private float sfxVolume = 1f;
+
     [Header("Typing")]
     [Tooltip("Submit automatically when the typed word matches an option that no other option extends " +
              "(e.g. 'quick' won't auto-submit if 'quickly' is also an option). Enter always works.")]
@@ -102,6 +108,25 @@ public class DuelManager : NetworkBehaviour
             NetworkManager.OnClientConnectedCallback -= HandleClientConnected;
             NetworkManager.OnClientDisconnectCallback -= HandleClientDisconnected;
         }
+    }
+
+    private void PlaySfx(AudioClip clip)
+    {
+        if (clip == null || audioSource == null) return;
+        audioSource.PlayOneShot(clip, sfxVolume);
+    }
+
+    [Rpc(SendTo.ClientsAndHost)]
+    private void ShowAnswerFeedbackRpc(ulong clientId, string text, bool correct, bool playSound = true)
+    {
+        bool isLocal = IsLocal(clientId);
+        if (screen != null) screen.ShowAnswerFeedback(isLocal, text, correct);
+
+        // only the player who answered hears their own correct / wrong sound
+        if (isLocal && playSound)
+            PlaySfx(correct ? correctClip : wrongClip);
+
+        if (isLocal) _typed.Clear();
     }
 
     private void BindInputEvents()
@@ -241,7 +266,7 @@ public class DuelManager : NetworkBehaviour
         foreach (var kvp in _serverTypedByPlayer)
         {
             if (!string.IsNullOrEmpty(kvp.Value))
-                ShowAnswerFeedbackRpc(kvp.Key, kvp.Value, false);
+                ShowAnswerFeedbackRpc(kvp.Key, kvp.Value, false, false);
         }
         _serverTypedByPlayer.Clear();
 

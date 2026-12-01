@@ -1594,7 +1594,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UISystem
   screensToRegister:
   - {fileID: 219733139}
-  - {fileID: 0}
+  - {fileID: 1431721430}
   - {fileID: 1158970343}
   showDebugLogs: 1
 --- !u!4 &1580216199
