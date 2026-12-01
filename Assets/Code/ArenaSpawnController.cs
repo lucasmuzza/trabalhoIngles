@@ -156,23 +156,6 @@ public class ArenaSpawnController : NetworkBehaviour
 
         playerTransform.position = targetPosition;
 
-        if (is2DMode)
-        {
-            float dirX = lookTargetPosition.x - targetPosition.x;
-            Vector3 scale = playerTransform.localScale;
-            scale.x = Mathf.Abs(scale.x) * (dirX >= 0f ? 1f : -1f);
-            playerTransform.localScale = scale;
-        }
-        else
-        {
-            Vector3 flatDirection = lookTargetPosition - targetPosition;
-            flatDirection.y = 0f;
-            if (flatDirection.sqrMagnitude > 0.0001f)
-            {
-                playerTransform.rotation = Quaternion.LookRotation(flatDirection.normalized, Vector3.up);
-            }
-        }
-
         if (cc != null) cc.enabled = true;
     }
 }

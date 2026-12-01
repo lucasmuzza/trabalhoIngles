@@ -1,0 +1,24 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/UI/DuelScreen.uss?fileID=7433441132597879392&amp;guid=bd52883b546742f47b3468bbaa9fc935&amp;type=3#DuelScreen"/>
+    <ui:VisualElement name="duel-root" picking-mode="Ignore" class="duel-root" style="display: none;">
+        <ui:VisualElement picking-mode="Ignore" class="duel-header">
+            <ui:Label name="my-lives-label" text="You: 3" class="lives-label"/>
+            <ui:VisualElement picking-mode="Ignore" class="timer-block">
+                <ui:Label name="timer-label" text="15" class="timer-label"/>
+                <ui:VisualElement picking-mode="Ignore" class="timer-bar">
+                    <ui:VisualElement name="timer-bar-fill" picking-mode="Ignore" class="timer-bar-fill"/>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:Label name="opp-lives-label" text="Opponent: 3" class="lives-label"/>
+        </ui:VisualElement>
+        <ui:VisualElement picking-mode="Ignore" class="duel-center">
+            <ui:Label name="phrase-label" class="phrase-label"/>
+            <ui:VisualElement name="options-container" picking-mode="Ignore" class="options-container"/>
+        </ui:VisualElement>
+        <ui:VisualElement picking-mode="Ignore" class="typed-row">
+            <ui:Label name="my-typed-label" class="typed-word typed-word--mine"/>
+            <ui:Label name="opp-typed-label" class="typed-word typed-word--opponent"/>
+        </ui:VisualElement>
+        <ui:Label name="status-label" class="status-label"/>
+    </ui:VisualElement>
+</ui:UXML>

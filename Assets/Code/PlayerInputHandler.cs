@@ -1,4 +1,3 @@
-
 using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -26,8 +25,67 @@ public class PlayerInputHandler : MonoBehaviour
     public event Action OnConsoleConfirm;
     public event Action OnConsoleClosed;
 
-    private bool isConsoleOpen;
+    // Typing Actions (duel)
+    public event Action<char> OnCharTyped;     // a letter was typed
+    public event Action OnBackspacePressed;    // delete last letter
+    public event Action OnTypeSubmitPressed;   // Enter
 
+    private bool isConsoleOpen;
+    private bool isTypingEnabled;
+    private Keyboard subscribedKeyboard;
+
+    // ------------------------------------------------------------ TYPING
+    /// <summary>
+    /// Turns letter capture on/off. While enabled, every character the player
+    /// types is forwarded through OnCharTyped (letters only).
+    /// </summary>
+    public void SetTypingEnabled(bool enabled)
+    {
+        if (isTypingEnabled == enabled)
+            return;
+
+        isTypingEnabled = enabled;
+
+        if (enabled)
+        {
+            subscribedKeyboard = Keyboard.current;
+            if (subscribedKeyboard != null)
+                subscribedKeyboard.onTextInput += HandleTextInput;
+        }
+        else if (subscribedKeyboard != null)
+        {
+            subscribedKeyboard.onTextInput -= HandleTextInput;
+            subscribedKeyboard = null;
+        }
+
+        if (showDebugLogs)
+            Debug.Log($"[PlayerInputHandler] Typing enabled: {enabled}");
+    }
+
+    // The Input System can't give us characters through an InputAction,
+    // so letters come from Keyboard.onTextInput (also handles layouts/accents).
+    private void HandleTextInput(char c)
+    {
+        if (!isTypingEnabled || !char.IsLetter(c))
+            return;
+
+        OnCharTyped?.Invoke(c);
+    }
+
+    // Bind these two to actions in the Gameplay map (see notes).
+    public void HandleBackspace(InputAction.CallbackContext context)
+    {
+        if (isTypingEnabled && context.performed)
+            OnBackspacePressed?.Invoke();
+    }
+
+    public void HandleTypeSubmit(InputAction.CallbackContext context)
+    {
+        if (isTypingEnabled && context.performed)
+            OnTypeSubmitPressed?.Invoke();
+    }
+
+    // ------------------------------------------------------ ACTION MAPS
     public void SwitchToUI()
     {
         if (playerInput != null)
@@ -46,11 +104,6 @@ public class PlayerInputHandler : MonoBehaviour
             return;
 
         playerInput.SwitchCurrentActionMap("Console");
-    }
-
-    public void HandleType(InputAction.CallbackContext context)
-    {
-
     }
 
     public void HandleReturn(InputAction.CallbackContext context)
@@ -112,8 +165,14 @@ public class PlayerInputHandler : MonoBehaviour
             playerInput = GetComponent<PlayerInput>();
     }
 
-    private void Update()
+    private void OnDisable()
     {
+        SetTypingEnabled(false);
+    }
 
+    private void OnDestroy()
+    {
+        if (Instance == this)
+            Instance = null;
     }
 }
